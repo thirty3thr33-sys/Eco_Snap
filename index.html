@@ -1121,60 +1121,53 @@ function cancelAnalysis() {
   resetCaptureUI();
 }
 
-// 발급받으신 OpenAI GPT API 키
-const GPT_API_KEY = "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"
+// 처음에 발급받으신 Claude API 키
+const CLAUDE_API_KEY = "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";
+
 async function analyze(dataUrl) {
   setLoading(true);
 
   try {
-    const response = await fetch("https://api.openai.com/v1/chat/completions", {
+    const base64Data = dataUrl.split(',')[1];
+    const mediaType = dataUrl.split(';')[0].split(':')[1];
+
+    const targetUrl = "https://corsproxy.io/?" + encodeURIComponent("https://api.anthropic.com/v1/messages");
+
+    const response = await fetch(targetUrl, {
       method: "POST",
       headers: {
-        "Authorization": `Bearer ${GPT_API_KEY}`,
-        "Content-Type": "application/json"
+        "x-api-key": CLAUDE_API_KEY,
+        "anthropic-version": "2023-06-01",
+        "content-type": "application/json",
+        "dangerously-allow-browser": "true"
       },
       body: JSON.stringify({
-        model: "gpt-4o-mini",
+        model: "claude-3-5-sonnet-20241022",
+        max_tokens: 1000,
         messages: [{
           role: "user",
           content: [
-            { 
-              type: "text", 
-              text: "사진 속 쓰레기의 이름(name), 분류 카테고리(category), 올바른 분리배출 단계 목록(steps)을 순수한 JSON 형태로만 응답해줘. 예시: {\"name\": \"페트병\", \"category\": \"플라스틱\", \"steps\": [\"라벨을 제거합니다.\", \"내용물을 비우고 헹굽니다.\", \"압착하여 뚜껑을 닫아 배출합니다.\"]}" 
-            },
-            { 
-              type: "image_url", 
-              image_url: { url: dataUrl } 
-            }
+            { type: "image", source: { type: "base64", media_type: mediaType, data: base64Data } },
+            { type: "text", text: "사진 속 쓰레기의 이름(name), 분류 카테고리(category), 분리배출 방법 순서(steps 배열)를 순수한 JSON 형식으로만 응답해줘." }
           ]
         }]
       })
     });
 
     const data = await response.json();
+    if (data.error) throw new Error(data.error.message);
 
-    if (data.error) {
-      throw new Error(data.error.message);
-    }
-
-    const content = data.choices[0].message.content;
-    const cleanJson = content.replace(/```json|```/g, "").trim();
+    const textContent = data.content[0].text;
+    const cleanJson = textContent.replace(/```json|```/g, "").trim();
     const parsed = JSON.parse(cleanJson);
 
     setLoading(false);
-    
-    // Eco_Snap 결과 출력 UI 호출
     showResult({
       ok: true,
       name: parsed.name,
       category: parsed.category,
       steps: parsed.steps
     }, crypto.randomUUID());
-
-  } catch (err) {
-    setLoading(false);
-    alert("인식 오류가 발생했습니다: " + err.message);
-  }
 }
 function setLoading(on) {
   $('status').innerHTML = on ? '<span class="spinner"></span>AI가 사진을 살펴보고 있어요...' : '';
