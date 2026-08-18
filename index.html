@@ -1123,6 +1123,7 @@ function cancelAnalysis() {
 
 // ⚠️ 발급받은 Gemini API Key를 아래 따옴표 안에 넣으세요
 // ⚠️ 아래 큰따옴표 안에 발급받으신 Gemini API Key를 넣어주세요!
+// ⚠️ 아래 큰따옴표 안에 복사한 API Key를 붙여넣으세요
 const GEMINI_API_KEY = "여기에_Gemini_API_KEY_입력";
 
 async function analyze(dataUrl) {
@@ -1174,7 +1175,7 @@ async function analyze(dataUrl) {
     analysisController = null;
     currentAnalysisId = null;
     setLoading(false);
-    $('status').textContent = '인식에 실패했어요. 다시 시도해주세요. 😢';
+    $('status').textContent = '인식에 실패했어요. API 키를 확인하거나 다시 시도해주세요. 😢';
     speak('인식에 실패했어요. 다시 시도해주세요.');
   }
 }
