@@ -1121,54 +1121,6 @@ function cancelAnalysis() {
   resetCaptureUI();
 }
 
-// 처음에 발급받으신 Claude API 키
-const CLAUDE_API_KEY = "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";
-
-async function analyze(dataUrl) {
-  setLoading(true);
-
-  try {
-    const base64Data = dataUrl.split(',')[1];
-    const mediaType = dataUrl.split(';')[0].split(':')[1];
-
-    const targetUrl = "https://corsproxy.io/?" + encodeURIComponent("https://api.anthropic.com/v1/messages");
-
-    const response = await fetch(targetUrl, {
-      method: "POST",
-      headers: {
-        "x-api-key": CLAUDE_API_KEY,
-        "anthropic-version": "2023-06-01",
-        "content-type": "application/json",
-        "dangerously-allow-browser": "true"
-      },
-      body: JSON.stringify({
-        model: "claude-3-5-sonnet-20241022",
-        max_tokens: 1000,
-        messages: [{
-          role: "user",
-          content: [
-            { type: "image", source: { type: "base64", media_type: mediaType, data: base64Data } },
-            { type: "text", text: "사진 속 쓰레기의 이름(name), 분류 카테고리(category), 분리배출 방법 순서(steps 배열)를 순수한 JSON 형식으로만 응답해줘." }
-          ]
-        }]
-      })
-    });
-
-    const data = await response.json();
-    if (data.error) throw new Error(data.error.message);
-
-    const textContent = data.content[0].text;
-    const cleanJson = textContent.replace(/```json|```/g, "").trim();
-    const parsed = JSON.parse(cleanJson);
-
-    setLoading(false);
-    showResult({
-      ok: true,
-      name: parsed.name,
-      category: parsed.category,
-      steps: parsed.steps
-    }, crypto.randomUUID());
-}
 function setLoading(on) {
   $('status').innerHTML = on ? '<span class="spinner"></span>AI가 사진을 살펴보고 있어요...' : '';
   $('hint').textContent = on ? '빨간 X를 누르면 취소하고 다시 찍을 수 있어요'
