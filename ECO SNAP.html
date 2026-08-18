@@ -1,0 +1,1322 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ECO SNAP</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    --custom-theme-color: #285943;
+    font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    color: #fff;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    /* 우주 + 지구 배경 (CSS로 직접 그림) */
+    background:
+      radial-gradient(circle 3px at 12% 18%, #fff 40%, transparent 60%),
+      radial-gradient(circle 2px at 80% 12%, #fff 40%, transparent 60%),
+      radial-gradient(circle 2px at 30% 70%, #fff 40%, transparent 60%),
+      radial-gradient(circle 3px at 90% 55%, #fff 40%, transparent 60%),
+      radial-gradient(circle 2px at 60% 30%, #fff 40%, transparent 60%),
+      radial-gradient(circle 2px at 15% 88%, #fff 40%, transparent 60%),
+      #030b1a;
+    background-attachment: fixed;
+    background-size: auto;
+    transition: background-color 0.35s ease;
+  }
+  body[data-theme=meadow] {
+    background: linear-gradient(rgba(3, 20, 45, 0.16), rgba(3, 20, 45, 0.38)),
+                url('theme-meadow.png') center / cover fixed no-repeat;
+  }
+  body[data-theme=winter] {
+    background: linear-gradient(rgba(18, 38, 58, 0.18), rgba(18, 38, 58, 0.42)),
+                url('theme-winter-lake.png') center / cover fixed no-repeat;
+  }
+  body[data-theme=solid] { background: var(--custom-theme-color); }
+  body[data-theme=meadow] > .earth,
+  body[data-theme=winter] > .earth,
+  body[data-theme=solid] > .earth { display: none; }
+  body[data-theme=meadow] #captureHeader,
+  body[data-theme=winter] #captureHeader,
+  body[data-theme=solid] #captureHeader {
+    margin-top: 18px;
+    padding: 10px 18px 12px;
+    border-radius: 20px;
+    background: rgba(3, 20, 45, 0.42);
+    backdrop-filter: blur(7px);
+  }
+  /* 지구 (NASA 아폴로 17호 실제 사진) */
+  .earth {
+    position: fixed;
+    left: 50%; bottom: -42vmin;
+    transform: translateX(-50%);
+    width: 90vmin; height: 90vmin;
+    border-radius: 50%;
+    background: url('earth.jpg') center / cover no-repeat;
+    box-shadow: 0 0 70px 18px rgba(80, 170, 255, 0.4);
+    z-index: -1;
+  }
+  .site-title {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.04em;
+    font-family: "Arial Rounded MT Bold", "Nunito", "Trebuchet MS", "Pretendard", sans-serif;
+    font-size: clamp(40px, 9vw, 52px);
+    font-weight: 900;
+    line-height: 1;
+    letter-spacing: 0.03em;
+    margin: 28px 0 8px;
+    text-shadow: 0 0 14px rgba(110, 198, 255, 0.8);
+    white-space: nowrap;
+  }
+  .title-earth {
+    position: relative;
+    display: inline-block;
+    width: 0.86em;
+    height: 0.86em;
+    flex: 0 0 auto;
+    overflow: hidden;
+    border: 0.05em solid #d7f3ff;
+    border-radius: 50%;
+    background: #38a8ed;
+    box-shadow: 0 0 0.22em rgba(101, 199, 255, 0.9);
+  }
+  .title-continent {
+    position: absolute;
+    display: block;
+    border-radius: 60% 40% 65% 35%;
+    background: #75d66f;
+  }
+  .title-continent-one {
+    top: 18%;
+    left: 10%;
+    width: 42%;
+    height: 30%;
+    transform: rotate(-18deg);
+  }
+  .title-continent-two {
+    right: 8%;
+    bottom: 18%;
+    width: 34%;
+    height: 27%;
+    transform: rotate(24deg);
+  }
+  .subtitle { font-size: 16px; opacity: 0.85; margin-bottom: 20px; text-align: center; }
+  main {
+    width: 100%;
+    max-width: 520px;
+    padding: 0 16px 40px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+  }
+  /* 촬영 영역 (화면 중간) */
+  .cam-box {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    border-radius: 18px;
+    overflow: hidden;
+    background: rgba(255,255,255,0.08);
+    border: 2px solid rgba(255,255,255,0.35);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  }
+  .cam-box video, .cam-box img {
+    width: 100%; height: 100%;
+    object-fit: cover;
+  }
+  .cam-box .placeholder { font-size: 15px; text-align: center; padding: 16px; line-height: 1.6; }
+  /* 촬영 버튼: 원형 지름 36px, 돋보기 */
+  #shootBtn {
+    width: 64px; height: 64px;
+    border-radius: 50%;
+    border: 3px solid #fff;
+    background: rgba(255,255,255,0.15);
+    color: #fff;
+    font-size: 28px;
+    line-height: 1;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.1s, background 0.2s, border-color 0.2s;
+  }
+  #shootBtn:hover { background: rgba(255,255,255,0.35); }
+  #shootBtn:active { transform: scale(0.9); }
+  #shootBtn:focus-visible { outline: 3px solid #93c5fd; outline-offset: 4px; }
+  #shootBtn.is-cancel {
+    background: #dc2626;
+    border-color: #fecaca;
+    color: #fff;
+    font-size: 42px;
+    font-weight: 300;
+  }
+  #shootBtn.is-cancel:hover { background: #b91c1c; }
+  .hint {
+    max-width: 100%;
+    padding: 7px 13px;
+    border-radius: 999px;
+    background: rgba(3, 20, 45, 0.82);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.45;
+    text-align: center;
+  }
+  #status {
+    font-size: 24px; font-weight: 700; min-height: 1.5em; text-align: center;
+    color: #000;
+    background: rgba(255,255,255,0.92);
+    border-radius: 12px;
+    padding: 8px 18px;
+  }
+  #status:empty { background: none; padding: 0; }
+  .spinner {
+    display: inline-block;
+    width: 18px; height: 18px;
+    border: 3px solid rgba(0,0,0,0.2);
+    border-top-color: #000;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    vertical-align: -4px;
+    margin-right: 8px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  /* 결과 카드 (화면 위쪽에 표시) */
+  #result {
+    display: none;
+    width: 100%;
+    position: relative;
+    background: rgba(3, 20, 45, 0.85);
+    border: 2px solid rgba(110, 198, 255, 0.6);
+    border-radius: 18px;
+    padding: 22px;
+    line-height: 1.7;
+  }
+  #result h2 { font-size: 26px; margin-bottom: 4px; }
+  #result .category {
+    display: inline-block;
+    background: rgba(46, 204, 113, 0.35);
+    border: 1px solid #2ecc71;
+    border-radius: 10px;
+    padding: 3px 12px;
+    font-size: 15px;
+    font-weight: 700;
+    margin-bottom: 12px;
+  }
+  #result ol { padding-left: 22px; font-size: 16px; }
+  #result ol li { margin-bottom: 6px; }
+  #resultWarning {
+    display: none;
+    color: #ff3b30;
+    background: rgba(255,255,255,0.95);
+    border: 2px solid #ff3b30;
+    border-radius: 12px;
+    padding: 10px 14px;
+    font-size: 18px;
+    font-weight: 700;
+    margin-bottom: 12px;
+  }
+  #tumblerMaterial {
+    display: none;
+    margin: 6px 0 16px;
+    padding: 16px;
+    border-radius: 14px;
+    background: rgba(37, 99, 235, 0.14);
+    border: 1px solid rgba(147, 197, 253, 0.55);
+  }
+  #tumblerMaterial p {
+    margin-bottom: 12px;
+    font-size: 18px;
+    font-weight: 700;
+    text-align: center;
+  }
+  .material-options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .material-btn {
+    min-height: 52px;
+    border: 2px solid #93c5fd;
+    border-radius: 12px;
+    background: #2563eb;
+    color: #fff;
+    font-family: inherit;
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 1.2;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.1s, box-shadow 0.2s;
+  }
+  .material-btn:hover { background: #1d4ed8; }
+  .material-btn:active { transform: scale(0.97); }
+  .material-btn:focus-visible {
+    outline: 3px solid #bfdbfe;
+    outline-offset: 3px;
+    box-shadow: 0 0 0 5px rgba(37, 99, 235, 0.35);
+  }
+  #captureArea {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+  }
+  #mobileBackBtn { display: none; }
+  #muteBtn {
+    width: 100%;
+    min-height: 48px;
+    margin-top: 10px;
+    padding: 10px 16px;
+    border: 2px solid #93c5fd;
+    border-radius: 12px;
+    background: #2563eb;
+    color: #fff;
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.1s;
+  }
+  #muteBtn:hover { background: #1d4ed8; }
+  #muteBtn:active { transform: scale(0.98); }
+  #muteBtn:focus-visible {
+    outline: 3px solid #bfdbfe;
+    outline-offset: 3px;
+  }
+  #themeButton {
+    position: fixed;
+    top: max(14px, env(safe-area-inset-top));
+    right: max(14px, env(safe-area-inset-right));
+    z-index: 20;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    justify-content: center;
+    min-width: 138px;
+    min-height: 44px;
+    padding: 9px 14px;
+    border: 1px solid rgba(255,255,255,0.55);
+    border-radius: 999px;
+    background: rgba(3,20,45,0.76);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+    color: #fff;
+    font: 700 15px/1 inherit;
+    cursor: pointer;
+    backdrop-filter: blur(10px);
+    transition: transform 0.18s ease, background 0.18s ease;
+  }
+  #themeButton:hover { background: rgba(25,73,118,0.92); transform: translateY(-1px); }
+  #themeButton:active { transform: scale(0.96); }
+  #themeButton:focus-visible,
+  .theme-back:focus-visible,
+  .theme-card:focus-visible,
+  .dialog-button:focus-visible,
+  .color-swatch:focus-visible,
+  #customColorInput:focus-visible { outline: 3px solid #93c5fd; outline-offset: 3px; }
+  #impactButton {
+    position: fixed;
+    top: max(14px, env(safe-area-inset-top));
+    left: max(14px, env(safe-area-inset-left));
+    z-index: 20;
+    width: 50px;
+    height: 50px;
+    border: 1px solid rgba(255,255,255,0.65);
+    border-radius: 50%;
+    background: rgba(3,20,45,0.8);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+    color: #fff;
+    font-size: 27px;
+    cursor: pointer;
+    backdrop-filter: blur(10px);
+    transition: transform 0.18s ease, background 0.18s ease;
+  }
+  #impactButton:hover { background: rgba(25,73,118,0.94); transform: translateY(-2px); }
+  #impactButton:active { transform: scale(0.94); }
+  #impactButton:focus-visible,
+  .impact-back:focus-visible { outline: 3px solid #86efac; outline-offset: 3px; }
+  body.theme-panel-open,
+  body.impact-panel-open { overflow: hidden; }
+  #impactPanel {
+    position: fixed;
+    inset: 0;
+    z-index: 110;
+    display: none;
+    overflow-y: auto;
+    padding: max(18px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right))
+             max(28px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
+    background: linear-gradient(155deg, #062f4f 0%, #087f8c 52%, #65c8b4 100%);
+  }
+  #impactPanel.is-open { display: block; }
+  .impact-panel-inner { width: min(960px, 100%); margin: 0 auto; }
+  .impact-panel-header { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; }
+  .impact-panel-header h2 { text-align: center; font-size: clamp(25px, 5vw, 38px); }
+  .impact-panel-header::after { content: ''; width: 96px; }
+  .impact-back {
+    min-height: 46px;
+    padding: 10px 15px;
+    border: 1px solid rgba(255,255,255,0.65);
+    border-radius: 13px;
+    background: rgba(3,20,45,0.72);
+    color: #fff;
+    font: 800 15px/1 inherit;
+    cursor: pointer;
+  }
+  .impact-content { display: grid; justify-items: center; gap: 22px; padding: clamp(32px, 6vh, 64px) 0 10px; text-align: center; }
+  #impactMessage { font-size: clamp(27px, 5vw, 48px); line-height: 1.25; text-wrap: balance; text-shadow: 0 3px 16px rgba(0,0,0,0.3); }
+  .impact-image-frame {
+    width: min(820px, 100%);
+    overflow: hidden;
+    border: 3px solid rgba(255,255,255,0.75);
+    border-radius: clamp(20px, 4vw, 34px);
+    background: rgba(255,255,255,0.08);
+    box-shadow: 0 22px 55px rgba(0,34,49,0.35);
+  }
+  #impactImage { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; padding: clamp(8px, 2vw, 18px); object-fit: contain; }
+  #themePanel {
+    --theme-panel-preview: #030b1a;
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: none;
+    overflow-y: auto;
+    padding: max(18px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right))
+             max(28px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
+    background: var(--theme-panel-preview);
+    background-attachment: fixed;
+    background-position: center;
+    background-size: cover;
+    transition: background-color 0.3s ease;
+    isolation: isolate;
+  }
+  #themePanel::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: linear-gradient(145deg, rgba(3,11,26,0.72), rgba(8,29,51,0.58));
+    pointer-events: none;
+    z-index: 1;
+  }
+  #themePanel[data-preview-theme=space]::after {
+    content: '';
+    position: fixed;
+    left: 50%;
+    bottom: -34vmin;
+    width: min(92vmin, 820px);
+    aspect-ratio: 1;
+    transform: translateX(-50%);
+    border-radius: 50%;
+    background: url('earth.jpg') center / cover no-repeat;
+    box-shadow: 0 0 70px 18px rgba(80,170,255,0.42);
+    pointer-events: none;
+    z-index: 0;
+  }
+  #themePanel.is-open { display: block; }
+  .theme-panel-inner { position: relative; z-index: 1; width: min(1100px, 100%); margin: 0 auto; }
+  .theme-panel-header {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 30px;
+  }
+  .theme-panel-header h2 { text-align: center; font-size: clamp(25px, 5vw, 36px); }
+  .theme-back {
+    min-height: 44px;
+    padding: 9px 14px;
+    border: 1px solid #6eaedc;
+    border-radius: 12px;
+    background: #12385c;
+    color: #fff;
+    font: 700 15px/1 inherit;
+    cursor: pointer;
+  }
+  .theme-options { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+  .theme-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 460px;
+    padding: 0;
+    overflow: hidden;
+    border: 2px solid rgba(147,197,253,0.35);
+    border-radius: 20px;
+    background: #0d2742;
+    color: #fff;
+    text-align: left;
+    cursor: pointer;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.22);
+    transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+  }
+  .theme-card:hover { transform: translateY(-4px); border-color: #93c5fd; }
+  .theme-card:active { transform: scale(0.98); }
+  .theme-card.is-selected { border-color: #86efac; box-shadow: 0 0 0 3px rgba(134,239,172,0.2), 0 15px 35px rgba(0,0,0,0.28); }
+  .theme-check {
+    position: absolute;
+    top: 11px;
+    right: 11px;
+    z-index: 1;
+    display: none;
+    width: 30px;
+    height: 30px;
+    place-items: center;
+    border-radius: 50%;
+    background: #22c55e;
+    color: #052e16;
+    font-weight: 900;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.3);
+  }
+  .theme-card.is-selected .theme-check { display: grid; }
+  .theme-preview { display: block; flex: 0 0 350px; height: 350px; background-position: center; background-size: cover; }
+  .theme-preview-space {
+    position: relative;
+    overflow: hidden;
+    background: radial-gradient(circle 2px at 25% 20%, #fff 45%, transparent 55%),
+                radial-gradient(circle 2px at 78% 30%, #fff 45%, transparent 55%), #030b1a;
+  }
+  .theme-preview-space::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    bottom: -45%;
+    width: 94%;
+    aspect-ratio: 1;
+    transform: translateX(-50%);
+    border-radius: 50%;
+    background: url('earth.jpg') center / cover no-repeat;
+    box-shadow: 0 0 24px 7px rgba(80,170,255,0.46);
+  }
+  .theme-preview-meadow { background-image: url('theme-meadow.png'); }
+  .theme-preview-winter { background-image: url('theme-winter-lake.png'); }
+  .theme-preview-solid { display: grid; place-items: center; background: var(--custom-theme-color); }
+  .theme-preview-solid span { font-size: 40px; filter: drop-shadow(0 3px 7px rgba(0,0,0,0.35)); }
+  .theme-card-copy { display: block; flex: 1; padding: 17px; background: rgba(6,25,43,0.92); }
+  .theme-card-title { display: block; margin-bottom: 4px; font-size: 18px; font-weight: 800; }
+  .theme-card-description { display: block; color: #bfd3e7; font-size: 14px; line-height: 1.45; }
+  #colorDialog {
+    position: fixed;
+    inset: 0;
+    z-index: 120;
+    display: none;
+    place-items: center;
+    padding: 20px;
+    background: rgba(0,0,0,0.68);
+  }
+  #colorDialog.is-open { display: grid; }
+  .color-dialog-card {
+    width: min(460px, 100%);
+    padding: 24px;
+    border: 1px solid #5e87ad;
+    border-radius: 22px;
+    background: #0c223b;
+    box-shadow: 0 24px 70px rgba(0,0,0,0.45);
+  }
+  .color-dialog-card h3 { margin-bottom: 7px; font-size: 24px; }
+  .color-dialog-card > p { margin-bottom: 20px; color: #bed0e3; line-height: 1.5; }
+  .color-swatches { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; margin-bottom: 18px; }
+  .color-swatch { position: relative; aspect-ratio: 1; border: 2px solid rgba(255,255,255,0.65); border-radius: 50%; cursor: pointer; }
+  .color-swatch.is-selected::after { content: '✓'; position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-size: 19px; font-weight: 900; text-shadow: 0 1px 5px #000; }
+  .custom-color-row { display: grid; grid-template-columns: 84px 1fr; align-items: stretch; gap: 12px; margin-bottom: 14px; }
+  #colorPreview { min-height: 64px; border: 2px solid rgba(255,255,255,0.8); border-radius: 14px; box-shadow: inset 0 0 0 1px rgba(0,0,0,0.2); }
+  .color-picker-label { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 64px; padding: 8px 10px 8px 15px; border: 1px solid #7199bd; border-radius: 14px; background: #153451; cursor: pointer; }
+  .color-picker-label span { font-weight: 800; line-height: 1.3; }
+  #customColorInput { width: 58px; height: 46px; flex: 0 0 auto; padding: 3px; border: 1px solid #93c5fd; border-radius: 10px; background: #fff; cursor: pointer; }
+  #colorValue { font-weight: 800; letter-spacing: 0.05em; }
+  .dialog-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .dialog-button { min-height: 48px; border: 0; border-radius: 12px; color: #fff; font: 800 16px/1 inherit; cursor: pointer; }
+  #cancelColorButton { background: #334155; }
+  #applyColorButton { background: #2563eb; }
+  @media (max-width: 640px) {
+    #impactButton { top: max(10px, env(safe-area-inset-top)); left: max(10px, env(safe-area-inset-left)); width: 48px; height: 48px; }
+    #themeButton { top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); padding: 9px 12px; }
+    .site-title { margin-top: 72px; }
+    body[data-theme=meadow] #captureHeader,
+    body[data-theme=winter] #captureHeader,
+    body[data-theme=solid] #captureHeader { margin-top: 54px; }
+    body.mobile-result-active #themeButton,
+    body.mobile-result-active #impactButton { display: none; }
+    body.mobile-result-active {
+      display: block;
+      min-height: 100svh;
+    }
+    body.mobile-result-active .earth,
+    body.mobile-result-active #captureHeader,
+    body.mobile-result-active #captureArea { display: none; }
+    body.mobile-result-active main {
+      display: block;
+      width: 100%;
+      max-width: none;
+      min-height: 100svh;
+      padding: 0;
+    }
+    body.mobile-result-active #result {
+      display: block;
+      min-height: 100svh;
+      padding: 18px 18px 32px;
+      border: 0;
+      border-radius: 0;
+      background: linear-gradient(180deg, rgba(3, 20, 45, 0.98), rgba(3, 11, 26, 0.98));
+    }
+    body.mobile-result-active #mobileBackBtn {
+      position: sticky;
+      top: 10px;
+      z-index: 2;
+      display: inline-flex;
+      align-items: center;
+      min-height: 48px;
+      margin-bottom: 18px;
+      padding: 10px 15px;
+      border: 2px solid #93c5fd;
+      border-radius: 12px;
+      background: #2563eb;
+      color: #fff;
+      font-family: inherit;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    body.mobile-result-active #mobileBackBtn:active { background: #1d4ed8; }
+    body.mobile-result-active #mobileBackBtn:focus-visible {
+      outline: 3px solid #bfdbfe;
+      outline-offset: 3px;
+    }
+  }
+  @media (max-width: 760px) {
+    .impact-panel-header { grid-template-columns: auto 1fr; }
+    .impact-panel-header::after { display: none; }
+    .impact-panel-header h2 { text-align: right; }
+    .impact-content { padding-top: 30px; }
+    .theme-panel-header { margin-bottom: 22px; }
+    .theme-panel-header h2 { text-align: left; }
+    .theme-panel-header::after { content: ''; width: 1px; }
+    .theme-options {
+      grid-template-columns: none;
+      grid-auto-flow: column;
+      grid-auto-columns: minmax(245px, 78vw);
+      overflow-x: auto;
+      overscroll-behavior-inline: contain;
+      scroll-snap-type: x mandatory;
+      padding: 4px 4px 18px;
+    }
+    .theme-card { scroll-snap-align: start; }
+    .theme-card { min-height: 520px; }
+    .theme-preview { flex-basis: 410px; height: 410px; }
+  }
+  input[type="file"] { display: none; }
+</style>
+</head>
+<body>
+<button type="button" id="impactButton" aria-label="내가 살린 거북이 보기">🐢</button>
+<button type="button" id="themeButton" aria-label="배경 테마 설정 열기">🎨 <span>테마 설정</span></button>
+<div class="earth" aria-hidden="true"></div>
+<header id="captureHeader">
+  <h1 class="site-title" aria-label="Eco Snap">
+    <span aria-hidden="true">Ec</span>
+    <span class="title-earth" aria-hidden="true">
+      <span class="title-continent title-continent-one"></span>
+      <span class="title-continent title-continent-two"></span>
+    </span>
+    <span aria-hidden="true"> Snap</span>
+  </h1>
+  <p class="subtitle">쓰레기 사진을 찍으면 AI가 올바른 분리배출 방법을 알려줘요 🌍</p>
+</header>
+
+<main>
+  <div id="result">
+    <button type="button" id="mobileBackBtn" aria-label="촬영 화면으로 돌아가기">← 돌아가기</button>
+    <h2 id="resultName"></h2>
+    <div class="category" id="resultCategory"></div>
+    <div id="resultWarning">⚠️ 약으로 보여요! 정말 약이 맞는지 한 번 더 살펴보세요.</div>
+    <div id="tumblerMaterial">
+      <p>컵 본체의 재질을 선택해 주세요</p>
+      <div class="material-options">
+        <button type="button" class="material-btn" data-material="plastic">플라스틱</button>
+        <button type="button" class="material-btn" data-material="stainless">스테인리스</button>
+      </div>
+    </div>
+    <ol id="resultSteps"></ol>
+    <button id="speakBtn" title="결과 다시 듣기" aria-label="결과 다시 듣기"
+      style="border:2px solid #fff; background:rgba(255,255,255,0.15); color:#fff;
+             border-radius:12px; padding:10px 16px; font-size:18px; cursor:pointer;
+             font-family:inherit; width:100%;">🔊 결과 다시 듣기</button>
+    <button type="button" id="muteBtn" aria-pressed="false">🔇 음소거</button>
+  </div>
+
+  <section id="captureArea" aria-label="사진 촬영">
+    <div class="cam-box" id="camBox">
+      <p class="placeholder" id="camPlaceholder">카메라를 준비하고 있어요...</p>
+      <video id="video" autoplay playsinline muted style="display:none"></video>
+      <img id="photo" alt="촬영한 사진" style="display:none">
+    </div>
+
+    <div id="status"></div>
+    <button id="shootBtn" title="사진 찍기" aria-label="사진 찍기">🔍</button>
+    <p class="hint" id="hint">돋보기 버튼을 눌러 사진을 찍어주세요</p>
+    <input type="file" id="fileInput" accept="image/jpeg,image/png">
+  </section>
+</main>
+
+<canvas id="canvas" hidden></canvas>
+
+<section id="themePanel" aria-labelledby="themePanelTitle" aria-hidden="true">
+  <div class="theme-panel-inner">
+    <header class="theme-panel-header">
+      <button type="button" class="theme-back" id="closeThemeButton">← 돌아가기</button>
+      <h2 id="themePanelTitle">배경 테마</h2>
+    </header>
+    <div class="theme-options" aria-label="배경 테마 목록">
+      <button type="button" class="theme-card" data-theme="space" aria-pressed="false">
+        <span class="theme-check" aria-hidden="true">✓</span>
+        <span class="theme-preview theme-preview-space"></span>
+        <span class="theme-card-copy"><span class="theme-card-title">우주의 지구</span><span class="theme-card-description">별빛 아래 떠오르는 지금의 지구</span></span>
+      </button>
+      <button type="button" class="theme-card" data-theme="meadow" aria-pressed="false">
+        <span class="theme-check" aria-hidden="true">✓</span>
+        <span class="theme-preview theme-preview-meadow"></span>
+        <span class="theme-card-copy"><span class="theme-card-title">푸른 초원</span><span class="theme-card-description">초록 잔디와 맑고 넓은 하늘</span></span>
+      </button>
+      <button type="button" class="theme-card" data-theme="winter" aria-pressed="false">
+        <span class="theme-check" aria-hidden="true">✓</span>
+        <span class="theme-preview theme-preview-winter"></span>
+        <span class="theme-card-copy"><span class="theme-card-title">겨울 호수</span><span class="theme-card-description">앙상한 나무와 고요하게 언 호수</span></span>
+      </button>
+      <button type="button" class="theme-card" id="solidThemeCard" data-theme="solid" aria-pressed="false">
+        <span class="theme-check" aria-hidden="true">✓</span>
+        <span class="theme-preview theme-preview-solid"><span aria-hidden="true">🎨</span></span>
+        <span class="theme-card-copy"><span class="theme-card-title">나만의 색상</span><span class="theme-card-description">아래 색상을 눌러 직접 설정할 수 있어요</span></span>
+      </button>
+    </div>
+  </div>
+</section>
+
+<div id="colorDialog" role="dialog" aria-modal="true" aria-labelledby="colorDialogTitle" aria-hidden="true">
+  <div class="color-dialog-card">
+    <h3 id="colorDialogTitle">나만의 배경색</h3>
+    <p>추천 색상을 고르거나 색상 팔레트를 눌러 직접 선택하세요.</p>
+    <div class="color-swatches" aria-label="추천 배경색">
+      <button type="button" class="color-swatch" data-color="#285943" style="background:#285943" aria-label="숲 초록색"></button>
+      <button type="button" class="color-swatch" data-color="#345995" style="background:#345995" aria-label="차분한 파란색"></button>
+      <button type="button" class="color-swatch" data-color="#6d597a" style="background:#6d597a" aria-label="보라색"></button>
+      <button type="button" class="color-swatch" data-color="#bc6c25" style="background:#bc6c25" aria-label="황토색"></button>
+      <button type="button" class="color-swatch" data-color="#9b4668" style="background:#9b4668" aria-label="자주색"></button>
+      <button type="button" class="color-swatch" data-color="#374151" style="background:#374151" aria-label="짙은 회색"></button>
+    </div>
+    <div class="custom-color-row">
+      <div id="colorPreview" style="background:#285943" aria-hidden="true"></div>
+      <label class="color-picker-label" for="customColorInput">
+        <span>팔레트 열기<br><strong id="colorValue">#285943</strong></span>
+        <input type="color" id="customColorInput" value="#285943" aria-label="직접 배경색 선택">
+      </label>
+    </div>
+    <div class="dialog-actions">
+      <button type="button" class="dialog-button" id="cancelColorButton">취소</button>
+      <button type="button" class="dialog-button" id="applyColorButton">적용</button>
+    </div>
+  </div>
+</div>
+
+<section id="impactPanel" aria-labelledby="impactPanelTitle" aria-hidden="true">
+  <div class="impact-panel-inner">
+    <header class="impact-panel-header">
+      <button type="button" class="impact-back" id="closeImpactButton">← 돌아가기</button>
+      <h2 id="impactPanelTitle">내가 만든 변화</h2>
+    </header>
+    <div class="impact-content">
+      <p id="impactMessage" aria-live="polite">0마리의 거북이를 살렸습니다!</p>
+      <figure class="impact-image-frame">
+        <img id="impactImage" src="turtle-impact-zero.png" alt="슬퍼서 울고 있는 거북이">
+      </figure>
+    </div>
+  </div>
+</section>
+
+<script>
+const $ = id => document.getElementById(id);
+let stream = null;        // 카메라 스트림 (연동 실패 시 null → 파일 업로드 방식)
+let analysisController = null;
+let analysisGeneration = 0;
+let currentAnalysisId = null;
+let cancelPending = Promise.resolve();
+const MUTE_STORAGE_KEY = 'ecoSnapMuted';
+const THEME_STORAGE_KEY = 'ecoSnapTheme';
+const THEME_COLOR_STORAGE_KEY = 'ecoSnapThemeColor';
+const TURTLE_COUNT_STORAGE_KEY = 'ecoSnapTurtleCount';
+const TURTLE_IDS_STORAGE_KEY = 'ecoSnapTurtleAnalysisIds';
+const VALID_THEMES = new Set(['space', 'meadow', 'winter', 'solid']);
+const DEFAULT_THEME_COLOR = '#285943';
+let currentTheme = 'space';
+let currentThemeColor = DEFAULT_THEME_COLOR;
+let themeBeforeDialog = 'space';
+let colorBeforeDialog = DEFAULT_THEME_COLOR;
+
+function loadTurtleImpactState() {
+  try {
+    const savedCount = Number(localStorage.getItem(TURTLE_COUNT_STORAGE_KEY));
+    const savedIds = JSON.parse(localStorage.getItem(TURTLE_IDS_STORAGE_KEY) || '[]');
+    return {
+      count: Number.isSafeInteger(savedCount) && savedCount >= 0 ? savedCount : 0,
+      ids: Array.isArray(savedIds) ? savedIds.filter(id => typeof id === 'string').slice(-100) : []
+    };
+  } catch (error) {
+    return { count: 0, ids: [] };
+  }
+}
+
+let turtleImpactState = loadTurtleImpactState();
+
+function recordSuccessfulAnalysis(analysisId) {
+  if (typeof analysisId !== 'string' || !analysisId || turtleImpactState.ids.includes(analysisId)) return false;
+  turtleImpactState.count += 1;
+  turtleImpactState.ids = [...turtleImpactState.ids, analysisId].slice(-100);
+  try {
+    localStorage.setItem(TURTLE_COUNT_STORAGE_KEY, String(turtleImpactState.count));
+    localStorage.setItem(TURTLE_IDS_STORAGE_KEY, JSON.stringify(turtleImpactState.ids));
+  } catch (error) {
+    // 저장 공간을 사용할 수 없어도 현재 세션의 횟수는 유지한다.
+  }
+  return true;
+}
+
+function getTurtleMilestone(count) {
+  if (count === 0) return { src: 'turtle-impact-zero.png', alt: '슬퍼서 울고 있는 거북이' };
+  if (count <= 10) return { src: 'turtle-impact-10.png', alt: '엄지척을 하는 거북이' };
+  if (count <= 100) return { src: 'turtle-impact-100.png', alt: '서로 꼭 끌어안은 거북이 가족' };
+  return { src: 'turtle-impact-101.png', alt: '깨끗한 해변 파라솔 아래 선글라스를 끼고 쉬는 거북이 가족' };
+}
+
+function renderTurtleImpact() {
+  const milestone = getTurtleMilestone(turtleImpactState.count);
+  $('impactMessage').textContent = `${turtleImpactState.count}마리의 거북이를 살렸습니다!`;
+  $('impactImage').src = milestone.src;
+  $('impactImage').alt = milestone.alt;
+}
+
+function openImpactPanel() {
+  renderTurtleImpact();
+  $('impactPanel').classList.add('is-open');
+  $('impactPanel').setAttribute('aria-hidden', 'false');
+  document.body.classList.add('impact-panel-open');
+  $('closeImpactButton').focus();
+}
+
+function closeImpactPanel() {
+  $('impactPanel').classList.remove('is-open');
+  $('impactPanel').setAttribute('aria-hidden', 'true');
+  document.body.classList.remove('impact-panel-open');
+  $('impactButton').focus();
+}
+
+function updateThemePanelPreview(theme, color) {
+  $('themePanel').dataset.previewTheme = theme;
+  const backgrounds = {
+    space: `
+      linear-gradient(rgba(3,11,26,0.08), rgba(3,11,26,0.24)),
+      radial-gradient(circle 3px at 12% 18%, #fff 40%, transparent 60%),
+      radial-gradient(circle 2px at 80% 12%, #fff 40%, transparent 60%),
+      radial-gradient(circle 2px at 30% 70%, #fff 40%, transparent 60%),
+      #030b1a`,
+    meadow: `url("theme-meadow.png") center / cover no-repeat`,
+    winter: `url("theme-winter-lake.png") center / cover no-repeat`,
+    solid: color
+  };
+  $('themePanel').style.setProperty('--theme-panel-preview', backgrounds[theme] || backgrounds.space);
+}
+
+function applyTheme(theme, color = DEFAULT_THEME_COLOR, persist = true) {
+  const safeTheme = VALID_THEMES.has(theme) ? theme : 'space';
+  const safeColor = /^#[0-9a-f]{6}$/i.test(color) ? color : DEFAULT_THEME_COLOR;
+  currentTheme = safeTheme;
+  currentThemeColor = safeColor;
+  document.body.dataset.theme = safeTheme;
+  document.body.style.setProperty('--custom-theme-color', safeColor);
+  updateThemePanelPreview(safeTheme, safeColor);
+  document.querySelectorAll('.theme-card').forEach(card => {
+    const selected = card.dataset.theme === safeTheme;
+    card.setAttribute('aria-pressed', String(selected));
+    card.classList.toggle('is-selected', selected);
+  });
+  updateColorDraft(safeColor);
+  if (persist) {
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, safeTheme);
+      localStorage.setItem(THEME_COLOR_STORAGE_KEY, safeColor);
+    } catch (error) {
+      // 저장소를 사용할 수 없어도 현재 페이지에는 선택을 적용한다.
+    }
+  }
+}
+
+function loadThemeState() {
+  try {
+    return {
+      theme: localStorage.getItem(THEME_STORAGE_KEY) || 'space',
+      color: localStorage.getItem(THEME_COLOR_STORAGE_KEY) || DEFAULT_THEME_COLOR
+    };
+  } catch (error) {
+    return { theme: 'space', color: DEFAULT_THEME_COLOR };
+  }
+}
+
+function openThemePanel() {
+  $('themePanel').classList.add('is-open');
+  $('themePanel').setAttribute('aria-hidden', 'false');
+  document.body.classList.add('theme-panel-open');
+  $('closeThemeButton').focus();
+}
+
+function closeThemePanel() {
+  if ($('colorDialog').classList.contains('is-open')) closeColorDialog(false);
+  $('themePanel').classList.remove('is-open');
+  $('themePanel').setAttribute('aria-hidden', 'true');
+  document.body.classList.remove('theme-panel-open');
+  $('themeButton').focus();
+}
+
+function openColorDialog() {
+  themeBeforeDialog = currentTheme;
+  colorBeforeDialog = currentThemeColor;
+  updateColorDraft(currentThemeColor);
+  $('colorDialog').classList.add('is-open');
+  $('colorDialog').setAttribute('aria-hidden', 'false');
+  $('customColorInput').focus();
+}
+
+function closeColorDialog(restoreColor = true) {
+  if (restoreColor) {
+    applyTheme(themeBeforeDialog, colorBeforeDialog);
+  }
+  $('colorDialog').classList.remove('is-open');
+  $('colorDialog').setAttribute('aria-hidden', 'true');
+  $('solidThemeCard').focus();
+}
+
+$('themeButton').addEventListener('click', openThemePanel);
+$('closeThemeButton').addEventListener('click', closeThemePanel);
+$('impactButton').addEventListener('click', openImpactPanel);
+$('closeImpactButton').addEventListener('click', closeImpactPanel);
+
+document.querySelectorAll('.theme-card').forEach(card => {
+  card.addEventListener('click', () => {
+    if (card.dataset.theme === 'solid') openColorDialog();
+    else applyTheme(card.dataset.theme, currentThemeColor);
+  });
+});
+
+document.querySelectorAll('.color-swatch').forEach(swatch => {
+  swatch.addEventListener('click', () => {
+    applyTheme('solid', swatch.dataset.color);
+  });
+});
+
+function updateColorDraft(color) {
+  const safeColor = /^#[0-9a-f]{6}$/i.test(color) ? color.toLowerCase() : DEFAULT_THEME_COLOR;
+  $('customColorInput').value = safeColor;
+  $('colorValue').textContent = safeColor.toUpperCase();
+  $('colorPreview').style.background = safeColor;
+  document.querySelectorAll('.color-swatch').forEach(swatch => {
+    const selected = swatch.dataset.color.toLowerCase() === safeColor;
+    swatch.classList.toggle('is-selected', selected);
+    swatch.setAttribute('aria-pressed', String(selected));
+  });
+}
+
+function updateColorFromInput(event) {
+  applyTheme('solid', event.target.value);
+}
+
+$('customColorInput').addEventListener('input', updateColorFromInput);
+$('customColorInput').addEventListener('change', updateColorFromInput);
+$('cancelColorButton').addEventListener('click', () => closeColorDialog(true));
+$('applyColorButton').addEventListener('click', () => {
+  applyTheme('solid', $('customColorInput').value);
+  closeColorDialog(false);
+});
+$('colorDialog').addEventListener('click', event => {
+  if (event.target === $('colorDialog')) closeColorDialog(true);
+});
+
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape') {
+    if ($('colorDialog').classList.contains('is-open')) closeColorDialog(true);
+    else if ($('themePanel').classList.contains('is-open')) closeThemePanel();
+    else if ($('impactPanel').classList.contains('is-open')) closeImpactPanel();
+    return;
+  }
+  if (event.key !== 'Tab' || !$('colorDialog').classList.contains('is-open')) return;
+  const focusable = [...$('colorDialog').querySelectorAll('button, input')];
+  const first = focusable[0];
+  const last = focusable[focusable.length - 1];
+  if (event.shiftKey && document.activeElement === first) {
+    event.preventDefault();
+    last.focus();
+  } else if (!event.shiftKey && document.activeElement === last) {
+    event.preventDefault();
+    first.focus();
+  }
+});
+
+const savedTheme = loadThemeState();
+applyTheme(savedTheme.theme, savedTheme.color, false);
+
+function loadMuteState() {
+  try {
+    return localStorage.getItem(MUTE_STORAGE_KEY) === 'true';
+  } catch (error) {
+    return false;
+  }
+}
+
+let isMuted = loadMuteState();
+const mobileResultQuery = window.matchMedia('(max-width: 640px)');
+let resultIsOpen = false;
+
+function syncResultLayout() {
+  document.body.classList.toggle(
+    'mobile-result-active',
+    resultIsOpen && mobileResultQuery.matches
+  );
+}
+
+function openResultScreen() {
+  resultIsOpen = true;
+  syncResultLayout();
+}
+
+function closeResultScreen() {
+  resultIsOpen = false;
+  if ('speechSynthesis' in window) speechSynthesis.cancel();
+  resetCaptureUI();
+}
+
+mobileResultQuery.addEventListener('change', syncResultLayout);
+$('mobileBackBtn').addEventListener('click', closeResultScreen);
+
+// 브라우저 오류 자동 수집
+window.onerror = (message, source, line) => {
+  fetch('/log-error', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ message: String(message), source, line }) }).catch(() => {});
+};
+
+// ── 1. 카메라 연동 (실패하면 JPG/PNG 파일 업로드로 전환)
+async function initCamera() {
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+    $('video').srcObject = stream;
+    $('video').style.display = 'block';
+    $('camPlaceholder').style.display = 'none';
+  } catch (e) {
+    stream = null;
+    $('camPlaceholder').textContent = '카메라를 사용할 수 없어요.\n돋보기 버튼을 누르고 사진 파일(JPG, PNG)을 올려주세요.';
+    $('hint').textContent = '돋보기 버튼을 눌러 사진 파일을 올려주세요';
+  }
+}
+initCamera();
+
+// ── 2. 사진 찍기 / 파일 선택
+$('shootBtn').onclick = () => {
+  if (analysisController) {
+    cancelAnalysis();
+    return;
+  }
+  if ('speechSynthesis' in window) speechSynthesis.cancel(); // 다음 사진을 찍으면 설명 중단
+  // 찍은 사진이 떠 있으면 → 다시 찍을 수 있게 카메라 화면으로 복귀
+  if (stream && $('photo').style.display === 'block') {
+    $('photo').style.display = 'none';
+    $('result').style.display = 'none';
+    $('video').style.display = 'block';
+    $('status').textContent = '';
+    $('hint').textContent = '돋보기 버튼을 눌러 사진을 찍어주세요';
+    return;
+  }
+  if (stream) {
+    const v = $('video'), c = $('canvas');
+    c.width = v.videoWidth; c.height = v.videoHeight;
+    c.getContext('2d').drawImage(v, 0, 0);
+    const dataUrl = c.toDataURL('image/jpeg', 0.85);
+    showPhoto(dataUrl);
+    analyze(dataUrl);
+  } else {
+    $('fileInput').click();
+  }
+};
+
+$('fileInput').onchange = e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    showPhoto(ev.target.result);
+    analyze(ev.target.result);
+  };
+  reader.readAsDataURL(file);
+  e.target.value = '';
+};
+
+function showPhoto(dataUrl) {
+  resultIsOpen = false;
+  syncResultLayout();
+  resetTumblerMaterialChoice();
+  $('video').style.display = 'none';
+  $('camPlaceholder').style.display = 'none';
+  $('photo').src = dataUrl;
+  $('photo').style.display = 'block';
+  $('result').style.display = 'none';
+  $('hint').textContent = stream ? '돋보기 버튼을 다시 누르면 새로 찍을 수 있어요'
+                                 : '돋보기 버튼을 눌러 사진 파일을 올려주세요';
+}
+
+function setAnalyzeButton(isAnalyzing) {
+  const button = $('shootBtn');
+  button.classList.toggle('is-cancel', isAnalyzing);
+  button.textContent = isAnalyzing ? '×' : '🔍';
+  const label = isAnalyzing ? '분석 취소하고 다시 찍기' : '사진 찍기';
+  button.title = label;
+  button.setAttribute('aria-label', label);
+}
+
+function resetCaptureUI() {
+  resultIsOpen = false;
+  syncResultLayout();
+  resetTumblerMaterialChoice();
+  $('photo').style.display = 'none';
+  $('photo').removeAttribute('src');
+  $('result').style.display = 'none';
+  $('resultWarning').style.display = 'none';
+  $('status').textContent = '';
+  lastSpeech = '';
+
+  if (stream) {
+    $('video').style.display = 'block';
+    $('camPlaceholder').style.display = 'none';
+    $('hint').textContent = '돋보기 버튼을 눌러 사진을 찍어주세요';
+  } else {
+    $('video').style.display = 'none';
+    $('camPlaceholder').style.display = 'block';
+    $('hint').textContent = '돋보기 버튼을 눌러 사진 파일을 올려주세요';
+  }
+  setAnalyzeButton(false);
+}
+
+function cancelAnalysis() {
+  const analysisId = currentAnalysisId;
+  currentAnalysisId = null;
+  analysisGeneration += 1;
+  if (analysisController) analysisController.abort();
+  analysisController = null;
+  if (analysisId) {
+    cancelPending = fetch('/cancel-analyze', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ analysis_id: analysisId })
+    }).then(res => {
+      if (!res.ok) throw new Error('cancel HTTP ' + res.status);
+    }).catch(() => {});
+  }
+  if ('speechSynthesis' in window) speechSynthesis.cancel();
+  resetCaptureUI();
+}
+
+// ── 3. AI가 사진 인식 (서버의 /analyze 호출) → 결과 표시
+async function analyze(dataUrl) {
+  const controller = new AbortController();
+  const analysisId = crypto.randomUUID();
+  analysisController = controller;
+  currentAnalysisId = analysisId;
+  const generation = ++analysisGeneration;
+  setLoading(true);
+  try {
+    await cancelPending;
+    if (controller.signal.aborted || generation !== analysisGeneration) return;
+    const res = await fetch('/analyze', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ image: dataUrl, analysis_id: analysisId }),
+      signal: controller.signal
+    });
+    const data = await res.json();
+    if (generation !== analysisGeneration) return;
+    analysisController = null;
+    currentAnalysisId = null;
+    setLoading(false);
+    if (!res.ok) {
+      $('status').textContent = (data.error || '인식에 실패했어요. 다시 시도해주세요.') + ' 😢';
+      speak(data.error || '인식에 실패했어요. 다시 시도해주세요.');
+      fetch('/log-error', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: 'analyze HTTP ' + res.status }) }).catch(() => {});
+      return;
+    }
+    if (data.ok) showResult(data, analysisId);
+    else { $('status').textContent = '무엇인지 알 수 없어요. 다시 찍어주세요. 😢'; speak('무엇인지 알 수 없어요. 다시 찍어주세요.'); }
+  } catch (err) {
+    if (err.name === 'AbortError' || generation !== analysisGeneration) return;
+    analysisController = null;
+    currentAnalysisId = null;
+    setLoading(false);
+    $('status').textContent = '인식에 실패했어요. 다시 시도해주세요. 😢';
+    speak('인식에 실패했어요. 다시 시도해주세요.');
+  }
+}
+
+function setLoading(on) {
+  $('status').innerHTML = on ? '<span class="spinner"></span>AI가 사진을 살펴보고 있어요...' : '';
+  $('hint').textContent = on ? '빨간 X를 누르면 취소하고 다시 찍을 수 있어요'
+                             : $('hint').textContent;
+  setAnalyzeButton(on);
+}
+
+// ── 4. 음성 안내 (시각 장애인용, 브라우저 내장 TTS)
+let lastSpeech = '';
+function speak(text) {
+  if (isMuted || !('speechSynthesis' in window) || !text) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'ko-KR';
+  u.rate = 0.95;
+  speechSynthesis.speak(u);
+}
+$('speakBtn') && ($('speakBtn').onclick = () => speak(lastSpeech));
+
+function renderMuteState() {
+  $('speakBtn').style.display = isMuted ? 'none' : 'block';
+  $('muteBtn').textContent = isMuted ? '🔊 음소거 해제' : '🔇 음소거';
+  $('muteBtn').setAttribute('aria-pressed', String(isMuted));
+  $('muteBtn').setAttribute('aria-label', isMuted ? '음소거 해제' : '음소거');
+}
+
+function toggleMute() {
+  isMuted = !isMuted;
+  if (isMuted && 'speechSynthesis' in window) speechSynthesis.cancel();
+  try {
+    localStorage.setItem(MUTE_STORAGE_KEY, String(isMuted));
+  } catch (error) {
+    // 저장소를 사용할 수 없어도 현재 페이지의 음소거는 유지한다.
+  }
+  renderMuteState();
+}
+
+$('muteBtn').addEventListener('click', toggleMute);
+renderMuteState();
+
+const TUMBLER_RESULTS = {
+  plastic: {
+    material: '플라스틱',
+    category: '플라스틱류',
+    steps: [
+      '내용물을 완전히 비우고 내부를 깨끗이 헹궈주세요.',
+      '뚜껑, 빨대, 고무 패킹, 금속 부품처럼 다른 재질은 가능한 만큼 분리해주세요.',
+      '깨끗한 플라스틱 본체는 플라스틱류 수거함에 넣어주세요.',
+      '심하게 오염됐거나 여러 재질이 붙어 분리되지 않으면 일반쓰레기로 버려주세요.'
+    ]
+  },
+  stainless: {
+    material: '스테인리스',
+    category: '고철류',
+    steps: [
+      '내용물을 완전히 비우고 내부를 깨끗이 헹궈주세요.',
+      '뚜껑, 빨대, 고무 패킹, 플라스틱 부품을 가능한 만큼 분리해주세요.',
+      '스테인리스 본체는 고철류 수거함에 넣어주세요.'
+    ]
+  }
+};
+
+function isTumblerResult(name) {
+  return typeof name === 'string' && name.includes('텀블러');
+}
+
+function resetTumblerMaterialChoice() {
+  $('tumblerMaterial').style.display = 'none';
+  $('resultCategory').style.display = 'inline-block';
+}
+
+function getDisposalIcon(name, category) {
+  const label = `${name || ''} ${category || ''}`;
+  if (/건전지|배터리|의약품|약품|폐의약품|알약|안약|물약|연고/.test(label)) return '⚠️';
+  if (/일반쓰레기|종량제|음식물쓰레기|대형폐기물/.test(label)) return '🧹';
+  return '♻️';
+}
+
+function formatResultName(name, category) {
+  const cleanName = String(name || '').replace(/^(?:♻️|🧹|⚠️)\s*/u, '');
+  return `${getDisposalIcon(cleanName, category)} ${cleanName}`;
+}
+
+function chooseTumblerMaterial(material) {
+  const choice = TUMBLER_RESULTS[material];
+  if (!choice) return;
+  resetTumblerMaterialChoice();
+  $('resultName').textContent = formatResultName(choice.material + ' 텀블러', choice.category);
+  $('resultCategory').textContent = '분류: ' + choice.category;
+  $('resultSteps').innerHTML = choice.steps.map(step => `<li>${step}</li>`).join('');
+  lastSpeech = choice.material + ' 텀블러입니다. 분류는 ' + choice.category + '입니다. ' +
+    choice.steps.map((step, index) => (index + 1) + '단계. ' + step).join(' ');
+  speak(lastSpeech);
+}
+
+document.querySelectorAll('.material-btn').forEach(button => {
+  button.addEventListener('click', () => chooseTumblerMaterial(button.dataset.material));
+});
+
+const CLOTHING_RESULT = {
+  ok: true,
+  name: '의류',
+  category: '의류',
+  steps: [
+    '주머니와 옷 속에 남아 있는 물건을 모두 꺼내주세요.',
+    '의류를 헌옷수거함에 넣어주세요.'
+  ]
+};
+
+const CLOTHING_KEYWORDS = [
+  '의류', '바지', '청바지', '슬랙스', '레깅스', '반바지',
+  '셔츠', '티셔츠', '블라우스', '재킷', '자켓', '점퍼', '코트',
+  '카디건', '가디건', '니트', '스웨터', '치마', '원피스', '후드',
+  '운동복', '교복', '한복', '양복', '잠옷', '속옷', '옷더미', '옷가지', '헌옷'
+];
+
+function isClothingResult(result) {
+  const name = typeof result.name === 'string' ? result.name.trim() : '';
+  const category = typeof result.category === 'string' ? result.category.trim() : '';
+  if (name === '옷' || category === '옷') return true;
+  const label = name + ' ' + category;
+  return CLOTHING_KEYWORDS.some(keyword => label.includes(keyword));
+}
+
+function showResult(r, analysisId) {
+  recordSuccessfulAnalysis(analysisId);
+  resetTumblerMaterialChoice();
+  if (isClothingResult(r)) r = CLOTHING_RESULT;
+  if (isTumblerResult(r.name)) {
+    $('resultWarning').style.display = 'none';
+    $('resultName').textContent = formatResultName('텀블러', r.category);
+    $('resultCategory').style.display = 'none';
+    $('resultSteps').innerHTML = '';
+    $('tumblerMaterial').style.display = 'block';
+    $('result').style.display = 'block';
+    openResultScreen();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    lastSpeech = '텀블러입니다. 컵 본체가 플라스틱인지 스테인리스인지 선택해 주세요.';
+    speak(lastSpeech);
+    return;
+  }
+  const isMedicine = /의약|약품|알약|안약|물약|연고/.test(r.name + ' ' + r.category) || r.name === '약';
+  $('resultWarning').style.display = isMedicine ? 'block' : 'none';
+  $('resultName').textContent = formatResultName(r.name, r.category);
+  $('resultCategory').textContent = '분류: ' + r.category;
+  $('resultSteps').innerHTML = r.steps.map(s => `<li>${s}</li>`).join('');
+  $('result').style.display = 'block';
+  openResultScreen();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  lastSpeech =
+    (isMedicine ? '주의하세요! 약으로 보여요. 정말 약이 맞는지 한 번 더 살펴보세요. ' : '') +
+    r.name + '입니다. 분류는 ' + r.category + '입니다. ' +
+    r.steps.map((s, i) => (i + 1) + '단계. ' + s).join(' ');
+  speak(lastSpeech);
+}
+</script>
+</body>
+</html>
