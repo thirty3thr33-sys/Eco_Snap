@@ -1017,29 +1017,15 @@ async function initCamera() {
 }
 initCamera();
 
-// ── 2. 사진 찍기 / 파일 선택
-$('shootBtn').onclick = () => {
-  if (analysisController) {
-    cancelAnalysis();
-    return;
-  }
-  if ('speechSynthesis' in window) speechSynthesis.cancel(); // 다음 사진을 찍으면 설명 중단
-  // 찍은 사진이 떠 있으면 → 다시 찍을 수 있게 카메라 화면으로 복귀
-  if (stream && $('photo').style.display === 'block') {
-    $('photo').style.display = 'none';
-    $('result').style.display = 'none';
-    $('video').style.display = 'block';
-    $('status').textContent = '';
-    $('hint').textContent = '돋보기 버튼을 눌러 사진을 찍어주세요';
-    return;
-  }
-  if (stream) {
+// 돋보기(촬영) 버튼 클릭 이벤트
+    $('shootBtn').onclick = async () => {
+      if (stream) {
         const v = $('video'), c = $('canvas');
         c.width = v.videoWidth; c.height = v.videoHeight;
         c.getContext('2d').drawImage(v, 0, 0);
         const dataUrl = c.toDataURL('image/jpeg', 0.85);
         showPhoto(dataUrl);
-        
+
         const aiResult = await sendImageToBackend(dataUrl);
         if (aiResult) showResult(aiResult);
       } else {
@@ -1047,6 +1033,7 @@ $('shootBtn').onclick = () => {
       }
     };
 
+    // 파일 선택 이벤트
     $('fileInput').onchange = e => {
       const file = e.target.files[0];
       if (!file) return;
@@ -1054,7 +1041,7 @@ $('shootBtn').onclick = () => {
       reader.onload = async ev => {
         const imageSrc = ev.target.result;
         showPhoto(imageSrc);
-        
+
         const aiResult = await sendImageToBackend(imageSrc);
         if (aiResult) showResult(aiResult);
       };
