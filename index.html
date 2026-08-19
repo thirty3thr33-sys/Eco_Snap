@@ -1034,28 +1034,33 @@ $('shootBtn').onclick = () => {
     return;
   }
   if (stream) {
-    const v = $('video'), c = $('canvas');
-    c.width = v.videoWidth; c.height = v.videoHeight;
-    c.getContext('2d').drawImage(v, 0, 0);
-    const dataUrl = c.toDataURL('image/jpeg', 0.85);
-    showPhoto(dataUrl);
-    analyze(dataUrl);
-  } else {
-    $('fileInput').click();
-  }
-};
+        const v = $('video'), c = $('canvas');
+        c.width = v.videoWidth; c.height = v.videoHeight;
+        c.getContext('2d').drawImage(v, 0, 0);
+        const dataUrl = c.toDataURL('image/jpeg', 0.85);
+        showPhoto(dataUrl);
+        
+        const aiResult = await sendImageToBackend(dataUrl);
+        if (aiResult) showResult(aiResult);
+      } else {
+        $('fileInput').click();
+      }
+    };
 
-$('fileInput').onchange = e => {
-  const file = e.target.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = ev => {
-    showPhoto(ev.target.result);
-    analyze(ev.target.result);
-  };
-  reader.readAsDataURL(file);
-  e.target.value = '';
-};
+    $('fileInput').onchange = e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async ev => {
+        const imageSrc = ev.target.result;
+        showPhoto(imageSrc);
+        
+        const aiResult = await sendImageToBackend(imageSrc);
+        if (aiResult) showResult(aiResult);
+      };
+      reader.readAsDataURL(file);
+      e.target.value = '';
+    };
 
 function showPhoto(dataUrl) {
   resultIsOpen = false;
@@ -1275,6 +1280,26 @@ function showResult(r, analysisId) {
     r.name + '입니다. 분류는 ' + r.category + '입니다. ' +
     r.steps.map((s, i) => (i + 1) + '단계. ' + s).join(' ');
   speak(lastSpeech);
+}
+ // 백엔드 API 서버로 이미지 분석 요청을 보내는 함수
+async function sendImageToBackend(base64Image) {
+  try {
+    const response = await fetch('http://localhost:3000/api/analyze', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ imageBase64: base64Image }),
+    });
+
+    const data = await response.json();
+    if (data.error) throw new Error(data.error.message || data.error);
+
+    return data; // { name, category, steps } 리턴
+  } catch (err) {
+    console.error('백엔드 통신 에러:', err);
+    alert('서버 응답 실패: ' + err.message);
+  }
 }
 </script>
 </body>
