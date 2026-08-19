@@ -1001,6 +1001,20 @@ window.onerror = (message, source, line) => {
   fetch('/log-error', { method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ message: String(message), source, line }) }).catch(() => {});
 };
+ async function sendImageToBackend(base64Image) {
+      try {
+        const response = await fetch('https://narnialab.duckdns.org:11767/api/analyze', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ image: base64Image })
+        });
+        if (!response.ok) throw new Error('서버 응답 오류');
+        return await response.json();
+      } catch (error) {
+        console.error('AI 분석 실패:', error);
+        return null;
+      }
+    }
 
 // ── 1. 카메라 연동 (실패하면 JPG/PNG 파일 업로드로 전환)
 async function initCamera() {
